@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0a0f">
+    <title>BruteGen Pro — Enterprise Edition</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+      :root {
+        --bg: #0a0a0f; --surface: #111118; --panel: #16161f; --border: #2a2a3a;
+        --accent: #00ffc8; --accent2: #ff3e6c; --text: #d4d4e8; --muted: #6b6b8a;
+        --mono: 'Share Tech Mono', monospace; --ui: 'Rajdhani', sans-serif;
+      }
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        background-color: var(--bg); color: var(--text); font-family: var(--ui);
+        min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 12px;
+      }
+      .terminal-wrap {
+        width: 100%; max-width: 480px; background: var(--surface);
+        border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); overflow: hidden; margin-top: 10px;
+      }
+      .header { background: var(--panel); padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); }
+      .title { font-family: var(--mono); font-size: 1rem; color: var(--accent); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+      .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); transition: all 0.3s ease; }
+      .status-dot.active { background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+      .status-dot.done { background: var(--accent2); box-shadow: 0 0 12px var(--accent2); }
+      .body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+      .group { display: flex; flex-direction: column; gap: 6px; }
+      label { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+      input[type="text"], input[type="number"], select {
+        background: var(--bg); border: 1px solid var(--border); color: var(--text);
+        padding: 10px 12px; border-radius: 6px; font-family: var(--mono); font-size: 0.95rem; width: 100%; outline: none;
+      }
+      input:focus, select:focus { border-color: var(--accent); }
+      .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .checkboxes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; background: var(--bg); border: 1px solid var(--border); padding: 10px; border-radius: 6px; }
+      .chk-item { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+      .chk-item input { accent-color: var(--accent); width: 16px; height: 16px; }
+      .metrics { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px; text-align: center; }
+      .metric-val { font-family: var(--mono); font-size: 1.1rem; color: var(--accent); font-weight: bold; }
+      .metric-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+      .console-output {
+        background: #050508; border: 1px solid var(--border); border-radius: 6px;
+        padding: 10px; height: 110px; overflow-y: auto; font-family: var(--mono); font-size: 0.75rem; color: #00ffc8; white-space: pre-wrap;
+      }
+      .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+      button {
+        padding: 12px; border-radius: 6px; font-family: var(--ui); font-weight: 700; font-size: 1rem;
+        cursor: pointer; border: none; letter-spacing: 1px; text-transform: uppercase;
+      }
+      .btn-start { background: var(--accent); color: #000; }
+      .btn-stop { background: var(--accent2); color: #fff; }
+      button:disabled { opacity: 0.4; cursor: not-allowed; }
+      .footer-info { text-align: center; font-size: 0.75rem; color: var(--muted); margin-top: 10px; }
+    </style>
+</head>
+<body>
+  <div class="terminal-wrap">
+    <div class="header">
+      <div class="title"><div class="status-dot" id="dot"></div>BRUTEGEN PRO v4.2</div>
+      <span style="font-size:0.75rem; color:var(--muted); font-family:var(--mono);">MOBILE</span>
+    </div>
+    <div class="body">
+      <div class="group">
+        <label>Modo de Operación</label>
+        <select id="modeSelect">
+          <option value="dict">Generador de Diccionario (TXT)</option>
+          <option value="hash">Fuerza Bruta Hash (SHA-256)</option>
+        </select>
+      </div>
+      <div class="group" id="hashTargetGroup" style="display:none;">
+        <label>Hash Objetivo (SHA-256 Hex)</label>
+        <input type="text" id="targetHash" placeholder="Ej: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
+      </div>
+      <div class="row">
+        <div class="group"><label>Longitud Min</label><input type="number" id="minLen" value="1" min="1" max="8"></div>
+        <div class="group"><label>Longitud Max</label><input type="number" id="maxLen" value="4" min="1" max="8"></div>
+      </div>
+      <div class="group">
+        <label>Charset</label>
+        <div class="checkboxes">
+          <label class="chk-item"><input type="checkbox" id="chkLower" checked> Minúsculas</label>
+          <label class="chk-item"><input type="checkbox" id="chkUpper" checked> Mayúsculas</label>
+          <label class="chk-item"><input type="checkbox" id="chkNums" checked> Números</label>
+          <label class="chk-item"><input type="checkbox" id="chkSyms"> Símbolos</label>
+        </div>
+      </div>
+      <div class="metrics">
+        <div><div class="metric-val" id="mGen">0</div><div class="metric-lbl">Generadas</div></div>
+        <div><div class="metric-val" id="mSpeed">0 H/s</div><div class="metric-lbl">Velocidad</div></div>
+        <div><div class="metric-val" id="mTime">00:00</div><div class="metric-lbl">Tiempo</div></div>
+      </div>
+      <div class="console-output" id="console">[-] Sistema listo. Presione INICIAR.</div>
+      <div class="actions">
+        <button class="btn-start" id="startBtn">Iniciar</button>
+        <button class="btn-stop" id="stopBtn" disabled>Detener</button>
+      </div>
+    </div>
+  </div>
+  <div class="footer-info">BruteGen Pro Enterprise</div>
+<script>
+  const CHAR_LOWER = "abcdefghijklmnopqrstuvwxyz";
+  const CHAR_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const CHAR_NUMS  = "0123456789";
+  const CHAR_SYMS  = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+  const modeSelect = document.getElementById('modeSelect');
+  const hashTargetGroup = document.getElementById('hashTargetGroup');
+  const targetHashInput = document.getElementById('targetHash');
+  const minLenInput = document.getElementById('minLen');
+  const maxLenInput = document.getElementById('maxLen');
+  const chkLower = document.getElementById('chkLower'), chkUpper = document.getElementById('chkUpper'), chkNums = document.getElementById('chkNums'), chkSyms = document.getElementById('chkSyms');
+  const mGen = document.getElementById('mGen'), mSpeed = document.getElementById('mSpeed'), mTime = document.getElementById('mTime');
+  const consoleEl = document.getElementById('console'), startBtn = document.getElementById('startBtn'), stopBtn = document.getElementById('stopBtn'), dot = document.getElementById('dot');
+  let running = false, stopFlag = false;
+  modeSelect.addEventListener('change', () => { hashTargetGroup.style.display = modeSelect.value === 'hash' ? 'flex' : 'none'; });
+  function log(msg) { consoleEl.textContent += "\\n" + msg; consoleEl.scrollTop = consoleEl.scrollHeight; }
+  function setDot(state) { dot.className = 'status-dot ' + state; }
+  async function sha256(msg) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  startBtn.addEventListener('click', async () => {
+    const minLen = parseInt(minLenInput.value), maxLen = parseInt(maxLenInput.value);
+    let charset = (chkLower.checked ? CHAR_LOWER : '') + (chkUpper.checked ? CHAR_UPPER : '') + (chkNums.checked ? CHAR_NUMS : '') + (chkSyms.checked ? CHAR_SYMS : '');
+    if (!charset) { alert("Seleccione un charset"); return; }
+    const mode = modeSelect.value, target = targetHashInput.value.trim().toLowerCase();
+    if (mode === 'hash' && !target) { alert("Ingrese el hash objetivo"); return; }
+    running = true; stopFlag = false; startBtn.disabled = true; stopBtn.disabled = false; setDot('active');
+    consoleEl.textContent = "[-] Procesando...";
+    let count = 0, start = Date.now(), results = [];
+    const n = charset.length;
+    outer: for (let len = minLen; len <= maxLen; len++) {
+      if (stopFlag) break;
+      let idx = new Array(len).fill(0);
+      while (!stopFlag) {
+        let cand = ''; for (let i = 0; i < len; i++) cand += charset[idx[i]];
+        count++;
+        if (mode === 'hash') {
+          if (await sha256(cand) === target) {
+            alert("¡Match encontrado! Clave: " + cand);
+            log("[+] Match: " + cand);
+            break outer;
+          }
+        } else {
+          results.push(cand);
+          if (results.length >= 50000) await new Promise(r => setTimeout(r, 5));
+        }
+        if (count % 2000 === 0) {
+          let el = (Date.now() - start) / 1000;
+          mGen.textContent = count.toLocaleString();
+          mSpeed.textContent = Math.round(count / el) + " H/s";
+          mTime.textContent = String(Math.floor(el/60)).padStart(2,'0') + ':' + String(Math.floor(el%60)).padStart(2,'0');
+          await new Promise(r => setTimeout(r, 0));
+        }
+        let p = len - 1;
+        while (p >= 0) {
+          if (idx[p] < n - 1) { idx[p]++; break; }
+          else { idx[p] = 0; p--; }
+        }
+        if (p < 0) break;
+      }
+    }
+    if (mode === 'dict' && !stopFlag) {
+      log("[+] Generación completa. Descargando TXT...");
+      const blob = new Blob([results.join('\\n')], {type: 'text/plain'});
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `brutegen_${Date.now()}.txt`; a.click();
+      URL.revokeObjectURL(url); setDot('done');
+    } else if (stopFlag) { setDot('idle'); log("[-] Detenido."); }
+    running = false; startBtn.disabled = false; stopBtn.disabled = true;
+  });
+  stopBtn.addEventListener('click', () => { stopFlag = true; });
+</script>
+</body>
+</html>
