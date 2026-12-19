@@ -75,8 +75,8 @@
         <input type="text" id="targetHash" placeholder="Ej: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855">
       </div>
       <div class="row">
-        <div class="group"><label>Longitud Min</label><input type="number" id="minLen" value="1" min="1" max="8"></div>
-        <div class="group"><label>Longitud Max</label><input type="number" id="maxLen" value="4" min="1" max="8"></div>
+        <div class="group"><label>Longitud Min</label><input type="number" id="minLen" value="1" min="1" max="12"></div>
+        <div class="group"><label>Longitud Max</label><input type="number" id="maxLen" value="6" min="1" max="12"></div>
       </div>
       <div class="group">
         <label>Charset</label>
@@ -115,7 +115,7 @@
   const consoleEl = document.getElementById('console'), startBtn = document.getElementById('startBtn'), stopBtn = document.getElementById('stopBtn'), dot = document.getElementById('dot');
   let running = false, stopFlag = false;
   modeSelect.addEventListener('change', () => { hashTargetGroup.style.display = modeSelect.value === 'hash' ? 'flex' : 'none'; });
-  function log(msg) { consoleEl.textContent += "\\n" + msg; consoleEl.scrollTop = consoleEl.scrollHeight; }
+  function log(msg) { consoleEl.textContent += "\n" + msg; consoleEl.scrollTop = consoleEl.scrollHeight; }
   function setDot(state) { dot.className = 'status-dot ' + state; }
   async function sha256(msg) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(msg));
@@ -164,7 +164,7 @@
     }
     if (mode === 'dict' && !stopFlag) {
       log("[+] Generación completa. Descargando TXT...");
-      const blob = new Blob([results.join('\\n')], {type: 'text/plain'});
+      const blob = new Blob([results.join('\n')], {type: 'text/plain'});
       const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = `brutegen_${Date.now()}.txt`; a.click();
       URL.revokeObjectURL(url); setDot('done');
